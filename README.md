@@ -1,0 +1,69 @@
+# gmi-cloud-media
+
+Batch-oriented recipes and helper scripts for generating **images, video, music, and speech** with the [GMI Cloud](https://www.gmicloud.ai/) inference engine — and assembling the results into finished assets (brand kits, promo films, seamless web loops, illustration sets) with `ffmpeg`.
+
+Every model is called through one uniform request-queue API, so a single ~100-line, stdlib-only helper drives all of them. No dependencies beyond Python 3 and ffmpeg.
+
+## What's inside
+
+| Path | Purpose |
+| --- | --- |
+| `SKILL.md` | Agent-facing skill definition: how the API works, model quick picks, consistency prompting, pitfalls |
+| `references/models.md` | Model catalog with verified parameter tables |
+| `references/prompting.md` | Character/style lock blocks and prompt shapes per asset type |
+| `references/pipeline.md` | End-to-end recipes: brand kit, promo film, music + narration, web loop, social assets |
+| `scripts/gmi.py` | Submit → poll → download for any model, in one call |
+| `scripts/upload.py` | Upload a local file and get back a public URL (needed for image-to-video and reference edits) |
+
+## Prerequisites
+
+- `GMI_API_KEY` in the environment (from your GMI Cloud console). Never commit it.
+- `python3` (stdlib only — no pip installs)
+- `ffmpeg` / `ffprobe`
+
+## Quick start
+
+Health check (~2 s, costs one low-quality image):
+
+```bash
+export GMI_API_KEY=...
+
+python3 scripts/gmi.py gpt-image-2.6-sunburst-generate /tmp/gmi-check \
+  '{"prompt":"a friendly round cloud creature","size":"1024x1024","quality":"low","n":1}'
+```
+
+Generate a video clip from an image:
+
+```bash
+python3 scripts/upload.py hero.png            # prints a public URL
+python3 scripts/gmi.py kling-v3-image-to-video shot1 \
+  '{"image":"https://...","prompt":"the cloud creature blinks and waves","duration":"5","mode":"pro"}'
+```
+
+List every available model and one model's parameter schema:
+
+```bash
+curl -s -H "Authorization: Bearer $GMI_API_KEY" \
+  https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey/models | python3 -m json.tool
+```
+
+## Model quick picks
+
+| Task | Models |
+| --- | --- |
+| Image (general) | `gpt-image-2.6-sunburst-generate` / `-edit` |
+| Image (stylized) | `seedream-5.0-pro`, `gemini-3-pro-image` |
+| Image → video | `kling-v3-image-to-video` (reliable, cheap), `veo-3.1-generate-001` (audio) |
+| Text → video | `seedance-2-5-260628`, `kling-v3-text-to-video` |
+| Music | `minimax-music-3.0` |
+| Speech | `elevenlabs-tts-v3`, `minimax-tts-speech-2.8-hd` |
+
+The catalog contains many dead and test entries; the ids above are the ones worth using. Model ids and parameters change over time — treat `GET /models` and `GET /models/{id}` as the source of truth before relying on any option list here.
+
+## Using it as an agent skill
+
+This repo doubles as a skill definition for coding agents such as [Amp](https://ampcode.com/): install it under your agent's skills directory and the agent gets the full recipe book (`SKILL.md` + `references/`) for producing media assets on request. Everything also works from a plain shell.
+
+## License
+
+[MIT](LICENSE)

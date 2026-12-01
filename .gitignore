@@ -1,0 +1,11 @@
+# never commit credentials
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+
+# working files from generation runs (keep shipped assets only)
+scratch/
+out/
